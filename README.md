@@ -4,29 +4,28 @@
 
 ### Toward Efficient Memory Bank-Based Anomaly Detection via Lightweight Backbone Adaptation
 
-**Official research implementation**
+Junhyeok Im · Jeonghun Cho
 
-**Junhyeok Im · Jeonghun Cho**
+*2026 IEEE 15th Global Conference on Consumer Electronics (GCCE)*
 
-*IEEE 15th Global Conference on Consumer Electronics (GCCE), 2026*
-
-![Conference](https://img.shields.io/badge/PAPER-IEEE%20GCCE%202026-2376B7?style=for-the-badge)
-![Publication](https://img.shields.io/badge/IEEE%20XPLORE-PENDING-orange?style=for-the-badge)
-![PyTorch](https://img.shields.io/badge/PYTORCH-IMPLEMENTATION-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-
-**Presented at IEEE GCCE 2026. Publication in IEEE Xplore is pending.**
+[![IEEE Xplore](https://img.shields.io/badge/IEEE%20Xplore-Paper-00629B?style=flat)](https://ieeexplore.ieee.org/document/11819522)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat&logo=pytorch&logoColor=white)
 
 </div>
 
 ---
 
+## Abstract
+
+This paper presents a lightweight backbone approach for memory bank-based image anomaly detection by replacing PatchCore’s original WideResNet50 backbone with MobileNetV3-Small. Experimental results show that, compared to the original PatchCore baseline, the proposed method reduces backbone parameters by approximately 27× and FLOPs by over 170× while maintaining competitive pixel-level performance with less than a one-percentage-point decrease in pixel-level AUROC. Averaged over three seeds, the proposed method achieves pixel-level AUROC scores of 97.19 on MVTec-AD and 97.73 on VisA. Under the evaluated timing setup, it provides 5.32× and 5.97× faster inference on the two datasets, respectively. These results demonstrate the potential of lightweight backbones for efficient edge deployment.
+
+*Abstract from the published [GCCE 2026 paper](https://doi.org/10.1109/GCCE70022.2026.11819522).*
+
 ## Overview
 
-This repository contains the implementation of **Lightweight PatchCore**, which replaces the original WideResNet50 backbone with MobileNetV3-Small for efficient industrial anomaly detection.
+This repository contains the research implementation and experimental configurations for the published GCCE 2026 paper. The study investigates the accuracy–efficiency trade-off of replacing PatchCore's WideResNet50 backbone with MobileNetV3-Small for industrial anomaly detection.
 
-The approach retains PatchCore's memory bank and nearest-neighbor anomaly detection framework while substantially reducing computational cost and maintaining competitive anomaly detection and localization performance.
-
-Pixel-level AUROC decreases by only **0.93 percentage points on MVTec AD** and **0.79 percentage points on VisA**, demonstrating a modest performance trade-off despite substantial efficiency gains.
+The original memory bank construction and nearest-neighbor detection mechanism are retained, allowing the effect of lightweight backbone adaptation to be evaluated without additional task-specific training. The paper also examines feature layer selection, embedding dimensionality, and coreset subsampling.
 
 ## Method
 
@@ -35,12 +34,13 @@ Pixel-level AUROC decreases by only **0.93 percentage points on MVTec AD** and *
 - **Backbone:** MobileNetV3-Small (frozen, ImageNet-pretrained)
 - **Feature layers:** `features.3` and `features.8`
 - **Embedding dimension:** 128
-- **Coreset sampling:** 10%
-- **Nearest-neighbor search:** k = 1
+- **Patch size:** 3 × 3 (stride 1)
+- **Coreset sampling:** 10% (approximate greedy subsampling)
+- **Nearest-neighbor search:** FAISS, k = 1 (squared Euclidean distance)
 
 ## Results
 
-Mean ± standard deviation over three random seeds.
+Main results from Tables I and II of the paper, reported as mean ± standard deviation over three random seeds (0, 1, and 2).
 
 | Dataset | Backbone | Image AUROC (%) | Pixel AUROC (%) |
 |---|---|---:|---:|
@@ -49,9 +49,11 @@ Mean ± standard deviation over three random seeds.
 | VisA | WideResNet50 | **94.65 ± 0.07** | **98.52 ± 0.02** |
 | VisA | MobileNetV3-Small | 92.12 ± 0.16 | 97.73 ± 0.03 |
 
+The lightweight configuration reduces pixel-level AUROC by 0.93 percentage points on MVTec AD and 0.79 on VisA. The reduction in image-level detection performance is more pronounced.
+
 ## Qualitative Results
 
-Visual comparison of anomaly localization results using WideResNet50 and MobileNetV3-Small.
+Qualitative anomaly localization results from Fig. 2 of the paper. Each row shows the input image, ground-truth mask, WideResNet50 result, and MobileNetV3-Small result.
 
 <table>
   <tr>
@@ -70,14 +72,22 @@ Visual comparison of anomaly localization results using WideResNet50 and MobileN
 
 ## Computational Efficiency
 
-Compared with the WideResNet50 baseline:
+### Backbone Complexity (Table III)
 
-- **27.1× fewer** backbone parameters
-- **176.2× fewer** backbone FLOPs
-- **5.32× faster** prediction on MVTec AD
-- **5.97× faster** prediction on VisA
+| Backbone | Parameters (M) | FLOPs (G) |
+|---|---:|---:|
+| WideResNet50 | 68.88 | 22.91 |
+| MobileNetV3-Small | 2.54 | 0.13 |
+| Reduction | 27.1× | 176.2× |
 
-Prediction speed was evaluated on an NVIDIA A40 GPU using the complete PatchCore prediction pipeline.
+### Prediction Time (Table IV)
+
+| Dataset | WideResNet50 (ms/image) | MobileNetV3-Small (ms/image) | Speedup |
+|---|---:|---:|---:|
+| MVTec AD | 710.50 | 133.60 | 5.32× |
+| VisA | 2061.51 | 345.16 | 5.97× |
+
+Prediction time was evaluated on a single NVIDIA A40 GPU using the complete PatchCore prediction pipeline, with CUDA synchronization before and after inference. Timing analyses use seed 0 and are averaged across dataset categories. These measurements do not establish latency on edge devices.
 
 ## Limitations
 
@@ -208,14 +218,16 @@ Use `wr50` instead of `mnv3` for the original backbone baseline. Repeat with see
 
 ## Citation
 
-The paper was presented at IEEE GCCE 2026. The IEEE Xplore DOI will be added when available.
+If you use this implementation or its findings in your research, please cite the [published paper](https://doi.org/10.1109/GCCE70022.2026.11819522).
 
 ```bibtex
 @inproceedings{im2026lightweightpatchcore,
   title     = {Toward Efficient Memory Bank-Based Anomaly Detection via Lightweight Backbone Adaptation},
   author    = {Im, Junhyeok and Cho, Jeonghun},
   booktitle = {2026 IEEE 15th Global Conference on Consumer Electronics (GCCE)},
-  year      = {2026}
+  year      = {2026},
+  pages     = {131--135},
+  doi       = {10.1109/GCCE70022.2026.11819522}
 }
 ```
 
